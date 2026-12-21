@@ -9,7 +9,9 @@ written file back and validates it again byte-for-byte.
 """
 
 import os
+import re
 import sys
+import unicodedata
 from pathlib import Path
 
 MAX_CHARS = 120
@@ -33,6 +35,24 @@ def validate(raw: bytes, source: str) -> str:
         raise ValueError(
             f"{source}: entry is {len(body)} characters, max is {MAX_CHARS}"
         )
+    if body != body.strip():
+        raise ValueError(f"{source}: entry has leading/trailing whitespace")
+    if "\t" in body:
+        raise ValueError(f"{source}: entry must not contain tabs")
+    for ch in body:
+        cat = unicodedata.category(ch)
+        if cat.startswith("C"):
+            raise ValueError(
+                f"{source}: entry contains control character U+{ord(ch):04X}"
+            )
+        # Emoji / pictographs live in So (Symbol, other) plus a few ranges
+        # (regional indicators, dingbats, misc symbols). Plain text only.
+        if cat == "So" or 0x1F000 <= ord(ch) <= 0x1FAFF or 0x2600 <= ord(ch) <= 0x27BF:
+            raise ValueError(f"{source}: entry must not contain emoji ({ch!r})")
+    if re.search(r"https?://|www\.|\b[\w-]+\.(?:com|net|org|io|fun|co|id)\b", body, re.I):
+        raise ValueError(f"{source}: entry must not contain links/URLs")
+    if "@" in body or "#" in body:
+        raise ValueError(f"{source}: entry must not contain @mentions or #hashtags")
     return body
 
 

@@ -59,6 +59,35 @@ MAKEFUN_OUTPUT_DIR=/tmp/out python3 main.py
 diff entry.txt /tmp/out/entry.txt
 ```
 
+## Verifikasi konkret
+
+Jalankan persis ini dari root repo, lalu cocokkan outputnya:
+
+```bash
+MAKEFUN_OUTPUT_DIR=/tmp/one-packet-test python3 main.py
+# OK (113/120 chars): One peanut packet upgraded my desk drawer into a snack bar, a bribe fund, and an emergency meeting exit strategy.
+# written to /tmp/one-packet-test/entry.txt
+
+diff entry.txt /tmp/one-packet-test/entry.txt && echo IDENTIK
+# IDENTIK  (diff kosong = output byte-for-byte sama dengan entry.txt)
+
+wc -c entry.txt /tmp/one-packet-test/entry.txt
+# 114 entry.txt   (113 karakter + 1 newline)
+# 114 /tmp/one-packet-test/entry.txt
+```
+
+Cek manual yang harus lolos:
+
+1. `entry.txt` berisi tepat satu baris non-kosong, 113 karakter (batas 120),
+   diakhiri satu newline.
+2. Output di `$MAKEFUN_OUTPUT_DIR/entry.txt` identik byte-for-byte
+   (`diff` kosong), bukan hanya mirip secara visual.
+3. Exit code `0` dan baris pertama output diawali `OK (113/120 chars):`.
+4. Entry tidak mengandung emoji, URL/link, tab, atau karakter kontrol —
+   `main.py` menolaknya dengan pesan error spesifik (lihat Troubleshooting).
+
+Kalau salah satu cek di atas gagal, entry belum siap submit.
+
 ## Troubleshooting
 
 - **`entry.txt must contain exactly one line`** — remove extra line breaks;
